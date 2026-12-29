@@ -2,6 +2,10 @@
 
 Versions follow [semantic versioning](https://semver.org): **patch** (1.0.**1**) for fixes, docs and packaging; **minor** (1.**1**.0) for new features that don't change existing setups; **major** (**2**.0.0) for changes that need you to change your setup. Each release is published as `ghcr.io/egamer24/applemusic-lidarr-sync:<version>`, `:<major>.<minor>` and `:latest`.
 
+## 1.4.0
+
+- **Shrunken list warning:** when a user's latest upload has fewer than half the artists of their biggest one in the upload history, the dashboard shows "down from N" next to their count, and their page says what to check on the iPhone (usually **Sync Library** turned off). Uploads are still accepted as before.
+
 ## 1.3.0
 
 - **Big libraries work:** the Shortcut failed with "There was a problem running the shortcut" on libraries above about 2,500 songs ([#1](https://github.com/egamer24/applemusic-lidarr-sync/issues/1)). Both Shortcuts now read and upload 1,000 songs at a time.

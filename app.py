@@ -26,7 +26,7 @@ import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "1.3.0"  # MAJOR.MINOR.PATCH; the release tag must be v + this (CI checks)
+VERSION = "1.4.0"  # MAJOR.MINOR.PATCH; the release tag must be v + this (CI checks)
 TOKEN = os.environ.get("TOKEN", "")  # API token (Lidarr /list); generated and kept in state.json when unset
 RESET_ADMIN = os.environ.get("RESET_ADMIN", "").lower() in ("1", "true", "yes")
 SETUP_CODE = secrets.token_hex(4)  # printed to the log while no admin exists
@@ -493,6 +493,14 @@ def age_badge(ts: str | None) -> str:
     return f'<span class="pill {"ok" if hours < 36 else "warn"}">{esc(ts)}</span>'
 
 
+def shrunk(hist: list[dict]) -> dict | None:
+    """The biggest recent upload, if the latest has under half its artists (the phone probably can't see the whole
+    library). Compares with all kept history, not just the previous upload, so the warning outlives the first bad day."""
+    # ponytail: after a real clear-out this stays for up to HISTORY uploads; add a dismiss button if that annoys people
+    peak = max(hist, key=lambda e: e["count"], default=None)
+    return peak if peak and peak["count"] >= 10 and hist[0]["count"] * 2 < peak["count"] else None
+
+
 def base_url(h) -> str:
     return f"{h.headers.get('X-Forwarded-Proto', 'http')}://{h.headers.get('Host', 'localhost')}"
 
@@ -561,7 +569,7 @@ Artists Lidarr hasn't added yet show up here until it does.</p><ul class=cols>{m
 def dashboard(h) -> str:
     with lock:
         cache = dict(state["cache"])
-        users = {u: (list(d["names"]), d["last_ingest"]) for u, d in sorted(state["users"].items())}
+        users = {u: (list(d["names"]), d["last_ingest"], shrunk(d["history"])) for u, d in sorted(state["users"].items())}
         names = all_names()
     tot = stats(names, cache)
     external, internal = site_urls(h)
@@ -570,9 +578,10 @@ def dashboard(h) -> str:
                    "The URL contains the API token. Set your <b>internal URL</b> in <a href='/settings'>Settings</a> "
                    "so Lidarr uses your home network and the token never passes through a reverse proxy's logs.")
     rows = ""
-    for u, (n, last) in users.items():
+    for u, (n, last, peak) in users.items():
         s = stats(n, cache)
-        rows += (f"<tr><td><a href='/u/{esc(u)}'>{esc(u)}</a></td><td>{s['artists']}</td><td>{s['matched']}</td>"
+        drop = f" <a href='/u/{esc(u)}' class='pill warn'>down from {peak['count']}</a>" if peak else ""
+        rows += (f"<tr><td><a href='/u/{esc(u)}'>{esc(u)}</a></td><td>{s['artists']}{drop}</td><td>{s['matched']}</td>"
                  f"<td>{len(s['unmatched'])}</td><td>{age_badge(last)}</td></tr>")
     rows = rows or "<tr><td colspan=5 class=mute>No users yet. Add one below.</td></tr>"
     pend = f"<div class=mute>{tot['pending']} still looking up (~{tot['pending'] * 1.5 / 60:.0f} min)</div>" if tot["pending"] else ""
@@ -630,6 +639,13 @@ def user_page(h, user: str, new_token: str | None = None) -> str:
 <p class=mute>Paste it when the Shortcut asks on import. It holds the upload address and {esc(user)}'s token.</p>
 {rows}{hint}<details style="margin-top:10px"><summary class=mute>Token on its own</summary>
 <div class=secret>{esc(new_token)}</div></details></div>"""
+    peak = shrunk(hist)
+    drop = f"""<div class=card><h2 class=warn>This list shrank from {peak['count']} to {hist[0]['count']} artists</h2>
+<p>The upload on {esc(peak['at'])} had {peak['count']}. If you didn't remove them, the iPhone probably can't see the whole library:</p>
+<ol><li>iPhone Settings → Apps → Music: <b>Sync Library</b> is on, and the Apple Music subscription is active.</li>
+<li>The Music app shows the full library.</li>
+<li>The Shortcut's <b>Find Music</b> step has no filter you didn't add.</li></ol>
+<p class=mute>Then run the Shortcut again. Artists already in Lidarr stay. This goes away when the list is back, or after {HISTORY} uploads.</p></div>""" if peak else ""
     tok_state = ("Has a personal token." if has_tok else
                  "Uses the API token (TOKEN) with no ?user. Generate a personal token to switch." if user == "default" else "No token yet.")
     hist_rows = "".join(
@@ -647,7 +663,7 @@ def user_page(h, user: str, new_token: str | None = None) -> str:
  <div class=card><div class=mute>Matched</div><div class=big>{s['matched']}</div></div>
  <div class=card><div class=mute>No match</div><div class=big>{len(s['unmatched'])}</div></div>
  <div class=card><div class=mute>Last upload</div><div style="margin-top:6px">{age_badge(last)}</div></div>
-</div>{tok}
+</div>{drop}{tok}
 <div class=card><h2>Phone setup</h2>
 <ol><li><a href="/shortcut">Download the Shortcut</a> on the iPhone and tap <b>Add Shortcut</b>.
 Using album sync (<a href="/settings">Settings</a>)? Get the <a href="/shortcut/albums">album version</a> instead.{f" Last upload had {n_albums} albums." if n_albums else ""}</li>

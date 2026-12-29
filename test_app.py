@@ -48,6 +48,15 @@ def test_ingest_history(tmp="/tmp/amls-test"):
     assert h["added"] == ["C"] and h["removed"] == ["A"]
 
 
+def test_shrunk():
+    hist = lambda *counts: [{"at": str(i), "count": c} for i, c in enumerate(counts)]  # newest first
+    assert app.shrunk([]) is None and app.shrunk(hist(342)) is None
+    assert app.shrunk(hist(6, 6, 73, 342, 342)) == {"at": "3", "count": 342}  # still warns days after the drop
+    assert app.shrunk(hist(340, 6, 342)) is None  # recovered
+    assert app.shrunk(hist(171, 342)) is None and app.shrunk(hist(170, 342))  # under half
+    assert app.shrunk(hist(1, 9)) is None  # tiny lists swing a lot
+
+
 def test_password():
     app.state["admin"] = {"user": "me", **app.hash_password("correct horse")}
     app.state["secret"] = "00" * 32
@@ -153,4 +162,4 @@ def test_add_part():
 
 
 if __name__ == "__main__":
-    test_parse_names(); test_pick(); test_split(); test_users(); test_ingest_history(); test_password(); test_totp(); test_cookies(); test_lockout(); test_setup_code(); test_parse_upload(); test_album_key(); test_album_plan(); test_add_part(); print("ok")
+    test_parse_names(); test_pick(); test_split(); test_users(); test_ingest_history(); test_shrunk(); test_password(); test_totp(); test_cookies(); test_lockout(); test_setup_code(); test_parse_upload(); test_album_key(); test_album_plan(); test_add_part(); print("ok")

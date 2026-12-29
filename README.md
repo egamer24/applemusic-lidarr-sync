@@ -62,7 +62,7 @@ An iPhone Shortcut reads your library on the phone (with Apple's own Shortcuts a
 - **No Apple login, no Mac, no developer account.** The phone sends artist names; that's all. It stays within Apple's terms.
 - **Several people, one Lidarr list.** Each person gets their own token; Lidarr gets everyone's artists combined, each once.
 - **Web admin** with first-run setup, username + password, optional **two-factor** (authenticator app + recovery codes) and a sign-in lockout.
-- **Reports:** per-person artist counts, last upload (flags phones that stopped syncing), upload history with added/removed artists, and the names MusicBrainz couldn't match.
+- **Reports:** per-person artist counts, last upload (flags phones that stopped syncing and lists that suddenly shrank), upload history with added/removed artists, and the names MusicBrainz couldn't match.
 - **Good matching:** handles typographic punctuation (`Ne‐Yo`, `D’Angelo`), `$` (`Ke$ha`), spacing (`Cee Lo Green` → `CeeLo Green`) and collaborations (`A & B`, `A feat. B`).
 - **Tiny:** one Python file, standard library only, ~75 MB image for `amd64` and `arm64`.
 - **Runs anywhere:** Docker / Compose, [Unraid](#run-it) and [CasaOS](#run-it) templates included.
@@ -147,7 +147,7 @@ From there you can:
 
 
 - **Add users.** Each gets a personal token, shown once with copy buttons. Regenerate or delete it any time.
-- **See reports:** totals, each user's artist count, matches and last upload (amber when it's over 36 hours old), plus per-user upload history with the artists that were added or removed, unmatched names, and matched artists linked to MusicBrainz.
+- **See reports:** totals, each user's artist count, matches and last upload (amber when it's over 36 hours old), a "down from N" warning when a list falls below half its recent size, plus per-user upload history with the artists that were added or removed, unmatched names, and matched artists linked to MusicBrainz.
 - **Copy the Lidarr list URL** and **download the Shortcut** (`/shortcut`, public, it holds no secrets).
 
 <details>
